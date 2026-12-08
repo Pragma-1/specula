@@ -1,0 +1,751 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "react-grid-layout/css/styles.css";
+
+/* Theme switch: data-theme on <html>; without it the device's preference applies. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/*
+  Design tokens: neutral greys, black and white as the accent (the Look settings can change
+  it), the same values as Fundus. --brand-* comes from the accent setting.
+*/
+:root {
+  --brand-l: #171717;
+  --brand-l-fg: #fafafa;
+  --brand-d: #fafafa;
+  --brand-d-fg: #171717;
+  --card-alpha: 1;
+
+  --bg: #f5f5f5;
+  /* blocks and the top bar: a shade darker than the page */
+  --panel: #f1f1f1;
+  /* menus, dialogs, fields: a shade lighter */
+  --sheet: #fbfbfb;
+  --bar: var(--panel);
+  --hover: #e7e7e7;
+  --ink: #0a0a0a;
+  --ink-2: #646464;
+  --line: #e0e0e0;
+  --line-2: #eaeaea;
+  --hl: #fbeeb8;
+  --hl-strong: #d18b00;
+  --danger: #c42020;
+  --code: #efefef;
+  --focus: #737373;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.05), 0 4px 12px -2px rgb(0 0 0 / 0.08);
+  --shadow-lg: 0 10px 38px -10px rgb(0 0 0 / 0.25), 0 10px 20px -15px rgb(0 0 0 / 0.2);
+  --sans: "Inter Variable", Inter, "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  --mono: "JetBrains Mono Variable", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  --radius: 0.75rem;
+  --background: var(--bg);
+  --foreground: var(--ink);
+  --card: var(--panel);
+  --card-foreground: var(--ink);
+  --popover: var(--sheet);
+  --popover-foreground: var(--ink);
+  --primary: var(--brand-l);
+  --primary-foreground: var(--brand-l-fg);
+  --secondary: var(--hover);
+  --secondary-foreground: var(--ink);
+  --muted: var(--panel);
+  --muted-foreground: var(--ink-2);
+  --accent: var(--hover);
+  --accent-foreground: var(--ink);
+  --destructive: var(--danger);
+  --border: var(--line);
+  --input: var(--line);
+  --ring: var(--focus);
+  --ok: #1c7c43;
+  --down: #c42020;
+  /* Status lights: saturated, so green, red and "still checking" are told apart at a glance. */
+  --led-ok: #14a44d;
+  --led-down: #e0261b;
+  --grid-line: color-mix(in oklab, var(--ink) 6%, transparent);
+  color-scheme: light;
+}
+
+html[data-theme="dark"] {
+  --bg: #111111;
+  --panel: #171717;
+  --sheet: #1c1c1c;
+  --hover: #232323;
+  --ink: #ececec;
+  --ink-2: #9e9e9e;
+  --line: #272727;
+  --line-2: #1f1f1f;
+  --hl: #4a3b0f;
+  --hl-strong: #f3b43c;
+  --danger: #f2827a;
+  --code: #191919;
+  --focus: #a3a3a3;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 4px 12px -2px rgb(0 0 0 / 0.5);
+  --shadow-lg: 0 16px 48px -12px rgb(0 0 0 / 0.75), 0 10px 20px -15px rgb(0 0 0 / 0.6);
+
+  --primary: var(--brand-d);
+  --primary-foreground: var(--brand-d-fg);
+  --ok: #6fd39b;
+  --down: #f2827a;
+  --led-ok: #35e07a;
+  --led-down: #ff4338;
+  --grid-line: color-mix(in oklab, var(--ink) 5%, transparent);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --font-sans: var(--sans);
+  --font-display: var(--sans);
+  --font-mono: var(--mono);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-ok: var(--ok);
+  --color-down: var(--down);
+  --color-bar: var(--bar);
+  --color-hover: var(--hover);
+  --color-ink-2: var(--ink-2);
+  --color-hl: var(--hl);
+  --color-hl-strong: var(--hl-strong);
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.5rem;
+  --radius-xl: var(--radius);
+  --shadow-sheet: var(--shadow);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-family: var(--sans);
+    line-height: 1.55;
+    font-optical-sizing: auto;
+    font-feature-settings:
+      "cv05" 1,
+      "cv08" 1;
+  }
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.01em;
+  }
+  code,
+  kbd,
+  pre,
+  samp {
+    font-family: var(--mono);
+  }
+  ::selection {
+    background: color-mix(in srgb, var(--primary) 18%, transparent);
+  }
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+/* ---------- Top bar: brand, boards, actions (the same surfaces as Fundus' sidebar) ---------- */
+
+.bar {
+  position: relative;
+  background: color-mix(in oklab, var(--bar) calc(var(--card-alpha) * 100%), transparent);
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+  font-size: 0.875rem;
+}
+.translucent-bar .bar {
+  backdrop-filter: blur(14px) saturate(1.1);
+}
+.brand-mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 0.5rem;
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+/* Quiet buttons on the bar; .primary is the one main action (Edit / Done). */
+.bar-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 0.875rem;
+  line-height: 1.3;
+  padding: 0.4rem 0.6rem;
+  border-radius: 0.5rem;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color 0.1s,
+    border-color 0.1s,
+    color 0.1s,
+    opacity 0.1s;
+}
+.bar-btn:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+.bar-btn svg {
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+}
+.bar-btn.outline {
+  border-color: var(--line);
+  background: color-mix(in oklab, var(--hover) 45%, transparent);
+  color: var(--ink);
+}
+.bar-btn.outline:hover {
+  background: var(--hover);
+}
+.bar-btn.primary {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-weight: 500;
+}
+.bar-btn.primary:hover {
+  opacity: 0.85;
+}
+/* A board tab: the one shown is filled, like the current page in Fundus' sidebar. */
+.bar-tab[aria-current="page"] {
+  background: var(--hover);
+  color: var(--ink);
+  font-weight: 500;
+}
+}
+
+/* ---------- Blocks ---------- */
+
+.block-surface {
+  background: color-mix(in oklab, var(--card) calc(var(--card-alpha) * 100%), transparent);
+  border: 1px solid color-mix(in oklab, var(--border) calc(40% + var(--card-alpha) * 60%), transparent);
+  box-shadow: var(--shadow);
+}
+/* One corner radius for every block, as for Fundus' cards. */
+.block-corners {
+  border-radius: var(--radius);
+}
+/*
+  Frosted blocks. The blur sits on an empty layer behind the block's content, not
+  on the block itself: Chrome sometimes drew a blurred copy of a block's own title
+  into the frosted glass (a "ghost" above the title) when the blurring element had
+  content of its own. An empty layer has nothing of the block to pick up.
+*/
+.translucent .block-surface {
+  position: relative;
+  z-index: 0;
+}
+.translucent .block-surface::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  backdrop-filter: blur(14px) saturate(1.1);
+}
+
+/* ---------- Grid: view vs. edit ---------- */
+
+/*
+  The grid has no margins; each cell carries half a gap of padding on every
+  side. That keeps 14 px between blocks while the snap steps stay fine.
+*/
+.deck-grid .react-grid-item {
+  padding: calc(var(--gap) / 2);
+}
+/* Blocks that make way glide there instead of jumping, so it's easy to follow what moved. */
+.react-grid-item {
+  transition-duration: 280ms;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+/* The drop preview: drawn inside the padding, so it matches the block exactly. */
+.react-grid-item.react-grid-placeholder {
+  background: none;
+  opacity: 1;
+  transition-duration: 160ms;
+}
+.react-grid-item.react-grid-placeholder::before {
+  content: "";
+  position: absolute;
+  inset: calc(var(--gap) / 2);
+  background: color-mix(in oklab, var(--primary) 14%, transparent);
+  border: 2px dashed color-mix(in oklab, var(--primary) 80%, transparent);
+  border-radius: var(--radius);
+}
+/*
+  Where the moving block meets another one: a lit bar in the gap between them,
+  along exactly the stretch they share.
+*/
+.contact-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+.contact {
+  position: absolute;
+  border-radius: 9999px;
+  /* Brighter than the blocks' edit outlines, so it reads as "these two meet here". */
+  background: color-mix(in oklab, var(--primary) 55%, white);
+  box-shadow:
+    0 0 0 2px var(--primary),
+    0 0 16px 3px color-mix(in oklab, var(--primary) 60%, transparent);
+  animation: contact-in 160ms ease-out;
+}
+/* Round caps mark where the shared stretch starts and ends. */
+.contact::before,
+.contact::after {
+  content: "";
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border-radius: 9999px;
+  background: inherit;
+  box-shadow: 0 0 0 2px var(--primary);
+}
+.contact-v {
+  width: 5px;
+  margin-left: -2.5px;
+}
+.contact-v::before,
+.contact-v::after {
+  left: -2.5px;
+}
+.contact-v::before { top: -5px; }
+.contact-v::after { bottom: -5px; }
+.contact-h {
+  height: 5px;
+  margin-top: -2.5px;
+}
+.contact-h::before,
+.contact-h::after {
+  top: -2.5px;
+}
+.contact-h::before { left: -5px; }
+.contact-h::after { right: -5px; }
+@keyframes contact-in {
+  from { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .react-grid-item { transition-duration: 0ms; }
+  .contact { animation: none; }
+}
+.react-grid-item.react-draggable-dragging {
+  cursor: grabbing;
+}
+/*
+  Resize handles are thick pieces of the block's own outline: the corners
+  trace the block's corner curve (its 0.75rem radius), the
+  edges are short bars sitting on the same line.
+*/
+.react-grid-item > .react-resizable-handle {
+  opacity: 1;
+  z-index: 20;
+}
+.react-grid-item > .react-resizable-handle::after {
+  content: "";
+  position: absolute;
+  border: 0 solid var(--primary);
+  border-radius: 0;
+  background: none;
+}
+/* Handles sit in the cell's corner; their visible part moves in by half a gap onto the block. */
+.react-grid-item > .react-resizable-handle.react-resizable-handle-se,
+.react-grid-item > .react-resizable-handle.react-resizable-handle-sw,
+.react-grid-item > .react-resizable-handle.react-resizable-handle-ne,
+.react-grid-item > .react-resizable-handle.react-resizable-handle-nw {
+  width: calc(22px + var(--gap) / 2);
+  height: calc(22px + var(--gap) / 2);
+}
+/* One shape for every corner; the library rotates the handle into place. */
+.react-grid-item > .react-resizable-handle.react-resizable-handle-se::after,
+.react-grid-item > .react-resizable-handle.react-resizable-handle-sw::after,
+.react-grid-item > .react-resizable-handle.react-resizable-handle-ne::after,
+.react-grid-item > .react-resizable-handle.react-resizable-handle-nw::after {
+  right: calc(var(--gap) / 2);
+  bottom: calc(var(--gap) / 2);
+  left: auto;
+  top: auto;
+  width: 16px;
+  height: 16px;
+  border-right-width: 3px;
+  border-bottom-width: 3px;
+}
+.react-grid-item > .react-resizable-handle.react-resizable-handle-se::after,
+.react-grid-item > .react-resizable-handle.react-resizable-handle-nw::after,
+.react-grid-item > .react-resizable-handle.react-resizable-handle-sw::after,
+.react-grid-item > .react-resizable-handle.react-resizable-handle-ne::after {
+  border-bottom-right-radius: var(--radius);
+}
+.react-grid-item > .react-resizable-handle.react-resizable-handle-e,
+.react-grid-item > .react-resizable-handle.react-resizable-handle-w,
+.react-grid-item > .react-resizable-handle.react-resizable-handle-n,
+.react-grid-item > .react-resizable-handle.react-resizable-handle-s {
+  transform: none;
+}
+.react-grid-item > .react-resizable-handle.react-resizable-handle-e,
+.react-grid-item > .react-resizable-handle.react-resizable-handle-w {
+  width: calc(12px + var(--gap) / 2);
+}
+.react-grid-item > .react-resizable-handle.react-resizable-handle-n,
+.react-grid-item > .react-resizable-handle.react-resizable-handle-s {
+  height: calc(12px + var(--gap) / 2);
+}
+.react-grid-item > .react-resizable-handle.react-resizable-handle-e::after,
+.react-grid-item > .react-resizable-handle.react-resizable-handle-w::after,
+.react-grid-item > .react-resizable-handle.react-resizable-handle-n::after,
+.react-grid-item > .react-resizable-handle.react-resizable-handle-s::after {
+  background: var(--primary);
+  border-radius: 3px;
+}
+.react-grid-item > .react-resizable-handle.react-resizable-handle-e::after,
+.react-grid-item > .react-resizable-handle.react-resizable-handle-w::after {
+  top: 50%;
+  bottom: auto;
+  width: 3px;
+  height: 24px;
+  translate: 0 -50%;
+}
+.react-grid-item > .react-resizable-handle.react-resizable-handle-e::after { right: calc(var(--gap) / 2); left: auto; }
+.react-grid-item > .react-resizable-handle.react-resizable-handle-w::after { left: calc(var(--gap) / 2); right: auto; }
+.react-grid-item > .react-resizable-handle.react-resizable-handle-n::after,
+.react-grid-item > .react-resizable-handle.react-resizable-handle-s::after {
+  left: 50%;
+  right: auto;
+  width: 24px;
+  height: 3px;
+  translate: -50% 0;
+}
+.react-grid-item > .react-resizable-handle.react-resizable-handle-n::after { top: calc(var(--gap) / 2); bottom: auto; }
+.react-grid-item > .react-resizable-handle.react-resizable-handle-s::after { bottom: calc(var(--gap) / 2); top: auto; }
+
+/*
+  Resizing: the block snaps to the grid cell under the mouse (the same spot the
+  placeholder marks) instead of stretching pixel by pixel, so block and preview
+  always match. The invisible grid item still follows the mouse.
+*/
+.react-grid-item.resizing > .snap-frame {
+  position: absolute;
+  left: var(--snap-x, 0);
+  top: var(--snap-y, 0);
+  width: var(--snap-w, 100%);
+  height: var(--snap-h, 100%);
+  transition:
+    left 120ms cubic-bezier(0.22, 1, 0.36, 1),
+    top 120ms cubic-bezier(0.22, 1, 0.36, 1),
+    width 120ms cubic-bezier(0.22, 1, 0.36, 1),
+    height 120ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.react-grid-item.resizing > .react-resizable-handle {
+  opacity: 0;
+}
+.react-grid-item.react-grid-placeholder.placeholder-resizing {
+  opacity: 0;
+}
+/* Only positions animate; sizes change instantly so nothing jumps after a resize. */
+.react-grid-item.cssTransforms {
+  transition-property: transform;
+}
+
+/* Music: the library only shows when the block is tall enough. */
+.music-root {
+  container: music / size;
+}
+.music-library {
+  display: none;
+}
+.music-more {
+  display: none;
+}
+/* Tall enough for the library: show it. Slightly too short: say so. */
+@container music (min-height: 14.375rem) {
+  .music-library {
+    display: flex;
+  }
+}
+@container music (min-height: 9.375rem) and (max-height: 14.37rem) {
+  .music-more {
+    display: block;
+  }
+}
+
+/*
+  The board as shown (components/dashboard/static-board.tsx): the editor's grid
+  in plain CSS, so it is rendered with the page. .board-box is the container.
+  Screen sizes use the editor's thresholds (width ÷ scale ≥ 1200 / 900 / 600 px,
+  i.e. ≥ 75 / 56.25 / 37.5 rem, since rem follows the dashboard size); column
+  width, rows and gaps are the editor's too. Each block carries its place for
+  every size (--x-lg, --y-lg, --w-lg, --h-lg …) and its content zoom (--z-lg …).
+*/
+.board-box {
+  container: board / inline-size;
+}
+.static-board {
+  --gap: 0.875rem;
+  --row-h: 0.5625rem;
+  --pad: 0px;
+  --bp: xs;
+  --base: 8;
+  --cols: var(--cols-xs, 8);
+  --rows: var(--rows-xs, 0);
+  --col-w: max(1.25rem, calc((100cqw + var(--gap)) / var(--base)));
+  width: calc(var(--cols) * var(--col-w) - var(--gap));
+}
+.static-board[data-empty] {
+  width: 100%;
+}
+/* Touch screens: a board wider than the screen (grown sideways on a desktop) scrolls
+   sideways within itself instead of widening the page, which makes mobile browsers
+   zoom the whole page out. The padding keeps the blocks' shadows from being cut off. */
+@media (pointer: coarse) {
+  .board-box:has(> div > .static-board) {
+    width: calc(100% + 2rem);
+    margin: -1rem;
+    padding: 1rem;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+}
+/* Absolute positions (one rounding each), not grid tracks: tracks of 10.8 px and the
+   like add up their rounding over many rows; the editor's grid doesn't. */
+.static-grid {
+  position: relative;
+  width: calc(var(--cols) * var(--col-w));
+  height: calc(var(--rows) * var(--row-h));
+  margin: calc(var(--gap) / -2);
+}
+.static-item {
+  --x: var(--x-xs);
+  --y: var(--y-xs);
+  --w: var(--w-xs);
+  --h: var(--h-xs);
+  --bz: var(--z-xs, 1);
+  position: absolute;
+  left: calc(var(--x) * var(--col-w));
+  top: calc(var(--y) * var(--row-h));
+  width: calc(var(--w) * var(--col-w));
+  height: calc(var(--h) * var(--row-h));
+  padding: calc(var(--gap) / 2);
+}
+@container board (min-width: 37.5rem) {
+  .static-board { --bp: sm; --base: 16; --cols: var(--cols-sm, 16); --rows: var(--rows-sm, 0); }
+  .static-item { --x: var(--x-sm); --y: var(--y-sm); --w: var(--w-sm); --h: var(--h-sm); --bz: var(--z-sm, 1); }
+}
+@container board (min-width: 56.25rem) {
+  .static-board { --bp: md; --base: 32; --cols: var(--cols-md, 32); --rows: var(--rows-md, 0); }
+  .static-item { --x: var(--x-md); --y: var(--y-md); --w: var(--w-md); --h: var(--h-md); --bz: var(--z-md, 1); }
+}
+@container board (min-width: 75rem) {
+  .static-board { --bp: lg; --base: 48; --cols: var(--cols-lg, 48); --rows: var(--rows-lg, 0); }
+  .static-item { --x: var(--x-lg); --y: var(--y-lg); --w: var(--w-lg); --h: var(--h-lg); --bz: var(--z-lg, 1); }
+}
+
+/* Keyboard hints: the system's monospace font, so a "/" hint doesn't download a whole web font. */
+@layer utilities {
+  .font-kbd {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  }
+}
+
+/* The chart table: column guides appear only while editing. */
+.deck-grid {
+  transition: background-color 200ms ease, box-shadow 200ms ease;
+}
+.deck-grid[data-editing="true"] {
+  /* Faint stripes every four columns, and a dot every two columns and three rows,
+     in the middle of the gap where block edges meet (snapping is finer than the dots). */
+  background-image:
+    repeating-linear-gradient(
+      to right,
+      var(--grid-line) 0 calc(var(--col-w) * 4 - var(--gap)),
+      transparent calc(var(--col-w) * 4 - var(--gap)) calc(var(--col-w) * 8)
+    ),
+    radial-gradient(circle, color-mix(in oklab, var(--primary) 26%, transparent) 1px, transparent 1.4px);
+  background-size:
+    100% 100%,
+    calc(var(--col-w) * 2) calc(var(--row-h) * 3);
+  background-position:
+    0 0,
+    calc(var(--col-w) - var(--gap) / 2) calc(var(--row-h) * 1.5 - var(--gap) / 2);
+  box-shadow: inset 0 0 0 1px var(--grid-line);
+}
+
+/* While editing, each block gets a thin outline in the accent colour. */
+.edit-outline {
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary) 55%, transparent);
+}
+
+/* ---------- Markdown notes ---------- */
+
+.prose-notes {
+  line-height: 1.6;
+  font-size: 0.925rem;
+}
+.prose-notes > * + * {
+  margin-top: 0.6em;
+}
+.prose-notes h1,
+.prose-notes h2,
+.prose-notes h3 {
+  font-weight: 650;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+.prose-notes h1 { font-size: 1.35rem; }
+.prose-notes h2 { font-size: 1.15rem; }
+.prose-notes h3 { font-size: 1rem; }
+.prose-notes ul { list-style: disc; padding-left: 1.25rem; }
+.prose-notes ol { list-style: decimal; padding-left: 1.25rem; }
+.prose-notes li + li { margin-top: 0.2em; }
+.prose-notes a { color: var(--primary); text-decoration: underline; text-underline-offset: 2px; }
+.prose-notes code { background: var(--code); border: 1px solid var(--line-2); padding: 0.05em 0.35em; border-radius: 5px; font-size: 0.85em; }
+.prose-notes pre { background: var(--code); border: 1px solid var(--line-2); padding: 0.75rem; border-radius: 0.55rem; overflow-x: auto; }
+.prose-notes pre code { border: 0; }
+.prose-notes pre code { background: none; padding: 0; }
+.prose-notes blockquote { border-left: 3px solid var(--hl-strong); padding-left: 0.75rem; color: var(--muted-foreground); }
+.prose-notes table { border-collapse: collapse; width: 100%; font-size: 0.85rem; }
+.prose-notes th, .prose-notes td { border: 1px solid var(--border); padding: 0.3rem 0.5rem; text-align: left; }
+.prose-notes hr { border-color: var(--border); }
+.prose-notes input[type="checkbox"] { margin-right: 0.4rem; accent-color: var(--primary); }
+
+@media (prefers-reduced-motion: reduce) {
+  .react-grid-item,
+  .deck-grid {
+    transition: none !important;
+  }
+}
+
+/*
+  Dialogs and menus: single-column grids get minmax(0, 1fr) instead of an auto
+  column, so long names or URLs truncate instead of pushing the dialog wider
+  than the screen.
+*/
+[role="dialog"].grid:not([class*="grid-cols"]),
+[role="dialog"] .grid:not([class*="grid-cols"]) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/*
+  Page column: centred in the window (not in the page), so a board that is
+  wider than the window doesn't shift everything as the page grows sideways.
+  --vw is the window width without scrollbar, set by the dashboard.
+*/
+.page-col {
+  width: min(var(--page-max, 105rem), var(--vw, 100vw));
+  margin-left: max(0px, calc((var(--vw, 100vw) - var(--page-max, 105rem)) / 2));
+  margin-right: auto;
+}
+
+/* Kiosk: the pointer disappears after a few idle seconds. */
+html.kiosk-idle,
+html.kiosk-idle * {
+  cursor: none !important;
+}
+
+/* Clock: in a short block the extras give way, time first, then date, then other zones, then the greeting. */
+.clock-root {
+  container-type: size;
+}
+@container (max-height: 10rem) {
+  .clock-greeting {
+    display: none;
+  }
+}
+@container (max-height: 7.5rem) {
+  .clock-zones {
+    display: none;
+  }
+}
+@container (max-height: 4rem) {
+  .clock-date {
+    display: none;
+  }
+}
+
+/* The page's side margin, the same as <main>'s px-4 / sm:px-6 / lg:px-10; the page only grows
+   wider than the window when the board itself does (a fixed 2.5rem made phones 24 px too wide). */
+:root {
+  --page-pad: 1rem;
+}
+@media (min-width: 40rem) {
+  :root {
+    --page-pad: 1.5rem;
+  }
+}
+@media (min-width: 64rem) {
+  :root {
+    --page-pad: 2.5rem;
+  }
+}
+
+/*
+  Status lights on app tiles. Online and offline are lit (a bright core with a
+  glow in its own colour), offline also pulses; "still checking" or "unknown"
+  is an unlit ring, so it differs by shape, not just colour.
+*/
+@layer components {
+.led {
+  position: relative;
+  display: inline-block;
+  flex-shrink: 0;
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 9999px;
+}
+.led-wait {
+  box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--muted-foreground) 70%, transparent);
+}
+.led-ok,
+.led-down {
+  --led: var(--led-ok);
+  background: radial-gradient(circle at 35% 30%, color-mix(in oklab, var(--led) 45%, white) 0 18%, var(--led) 55%);
+  box-shadow:
+    0 0 0 1px color-mix(in oklab, var(--led) 70%, black),
+    0 0 7px 1px color-mix(in oklab, var(--led) 65%, transparent);
+}
+.led-down {
+  --led: var(--led-down);
+}
+.led-down::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: 0 0 0 0 color-mix(in oklab, var(--led) 70%, transparent);
+  animation: led-pulse 1.8s ease-out infinite;
+}
+}
+@keyframes led-pulse {
+  0% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--led) 70%, transparent); }
+  70%, 100% { box-shadow: 0 0 0 7px color-mix(in oklab, var(--led) 0%, transparent); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .led-down::after { animation: none; }
+}

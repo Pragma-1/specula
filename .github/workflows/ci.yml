@@ -1,0 +1,114 @@
+# Type check, production build and the dependency audit on Node 22 (what the image ships with)
+# and 24 (LTS until April 2028, so the image can move to it). Trivy checks the repository
+# (dependencies, secrets, configuration) and the built image (vulnerabilities, secrets): a HIGH or
+# CRITICAL finding fails the run. Then the image is started with docker.yaml and checked.
+# Runs for pull requests, and for pushes to main as the first step of the Docker image workflow
+# (which publishes only if all of this passes).
+name: CI
+
+on:
+  pull_request:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Checks and build (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run check
+      - run: npm run build
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
+      - run: npm audit --omit=dev --audit-level=high
+
+  trivy:
+    name: Trivy (dependencies, secrets, configuration)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # the pinned release, checked against its pinned SHA-256 (no third-party action)
+      - run: sh scripts/install-trivy.sh
+      # trivy.yaml and .trivyignore of the repository decide what is checked and what doesn't apply
+      - run: trivy fs .
+
+  docker:
+    name: Image builds, starts and answers
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          push: false
+          load: true
+          tags: specula:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - run: sh scripts/install-trivy.sh
+      # the image as it would be published: what it ships (Alpine packages, the dashboard's
+      # production dependencies) must have no fixable HIGH or CRITICAL vulnerability, and no
+      # secrets. Run from elsewhere, so the repository's skip-dirs (meant for a working copy)
+      # don't apply to it.
+      - name: Trivy checks the image
+        run: |
+          cd "$RUNNER_TEMP"
+          trivy image --scanners vuln,secret --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 \
+            --ignorefile "$GITHUB_WORKSPACE/.trivyignore" specula:ci
+      - name: The dashboard starts with docker.yaml and answers
+        run: |
+          cp .env.example .env
+          sed -i "s|image: astaldoo/specula:latest|image: specula:ci|" docker.yaml
+          # a data folder that belongs to someone else: the entrypoint must hand it to PUID:PGID
+          mkdir -p data/icons && echo '{}' > data/icons/x.json && sudo chown -R 4242:4242 data
+          docker compose -f docker.yaml up -d
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:3000/api/healthz && break; sleep 2; done
+          curl -fsS http://127.0.0.1:3000/api/healthz
+          # runs as 1000 (effective uid of PID 1), not as root, and owns its data
+          docker exec specula node -e 'const u = /^Uid:\s+\d+\s+(\d+)/m.exec(require("fs").readFileSync("/proc/1/status", "utf8"))[1]; console.log("uid", u); process.exit(u === "1000" ? 0 : 1)'
+          test "$(sudo stat -c %u:%g:%a data)" = "1000:1000:700"
+          test "$(sudo stat -c %u:%g data/icons/x.json)" = "1000:1000"
+          # only the Node.js runtime: no shell, no BusyBox, no package manager in the image
+          docker exec specula node -e 'const fs = require("fs"); const left = ["/bin/sh", "/bin/busybox", "/sbin/apk", "/usr/local/bin/npm", "/usr/local/lib/node_modules", "/usr/local/bin/corepack", "/usr/local/bin/yarn"].filter((p) => fs.existsSync(p)); console.log("left:", left); process.exit(left.length ? 1 : 0)'
+          # the app files belong to root and aren't writable for anyone else
+          docker exec specula node -e 'const s = require("fs").statSync("/app/server.js"); process.exit(s.uid === 0 && !(s.mode & 0o022) ? 0 : 1)'
+          # first-run setup with the code from the log, sign-in, saving
+          code=$(docker logs specula 2>&1 | sed -n 's/.*Setup code: \([A-Z0-9-]*\).*/\1/p' | tail -n 1)
+          test -n "$code"
+          bash tests/image-smoke.sh http://127.0.0.1:3000 "$code"
+          # the self-hosted fonts are in the image
+          css=$(curl -fsS http://127.0.0.1:3000/fonts/atkinson.css)
+          grep -q "woff2" <<<"$css"
+          sleep 35
+          test "$(docker inspect --format '{{.State.Health.Status}}' specula)" = healthy
+      - name: PUID 0 and a system DATA_DIR are refused
+        run: |
+          if out=$(docker run --rm -e PUID=0 specula:ci 2>&1); then echo "::error::started with PUID=0"; exit 1; fi
+          grep -q "not allowed" <<<"$out"
+          if out=$(docker run --rm -e DATA_DIR=/etc specula:ci 2>&1); then echo "::error::started with DATA_DIR=/etc"; exit 1; fi
+          grep -q "dedicated folder" <<<"$out"
+      - if: failure()
+        run: docker compose -f docker.yaml logs || true

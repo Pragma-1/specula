@@ -1,0 +1,11 @@
+node_modules
+.next
+data
+.env
+.git
+.github
+*.md
+docs
+public/fonts
+*.tsbuildinfo
+next-env.d.ts

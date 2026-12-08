@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Specula">
+  <rect width="128" height="128" rx="28" fill="#171717"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="6">
+    <g stroke="#fafafa">
+      <rect x="32" y="28" width="26" height="22" rx="5"/>
+      <rect x="70" y="28" width="26" height="34" rx="5"/>
+      <rect x="32" y="62" width="26" height="24" rx="5"/>
+      <rect x="70" y="74" width="26" height="12" rx="4"/>
+    </g>
+    <path d="M28 100h72" stroke="#a3a3a3"/>
+  </g>
+</svg>

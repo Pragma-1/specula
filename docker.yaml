@@ -1,0 +1,30 @@
+# Specula — put this file and your .env (copy of .env.example) in the same folder, then:
+#   docker compose -f docker.yaml up -d
+# Image: astaldoo/specula:latest on Docker Hub. Everything configurable lives in .env.
+services:
+  specula:
+    image: astaldoo/specula:latest
+    container_name: specula
+    restart: unless-stopped
+    # No setuid binaries, and only the root powers the start needs: owning /data, then dropping
+    # root. The app files are read-only anyway; only /data and /tmp are written.
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+    read_only: true
+    tmpfs: ["/tmp:size=64m,mode=1777"]
+    # Only these settings reach the container (not the whole .env: its SPECULA_PORT is the host's).
+    environment:
+      PUID: ${PUID:-1000}
+      PGID: ${PGID:-1000}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      AUTH_DISABLED: ${AUTH_DISABLED:-}
+    ports:
+      - "${SPECULA_PORT:-3000}:3000"
+    volumes:
+      - ${SPECULA_DATA:-./data}:/data
+      # Optional: let the "Server resources" block measure a host disk (read-only), for example:
+      # - /mnt/tank:/mnt/tank:ro
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
