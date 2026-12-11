@@ -23,6 +23,8 @@ import { Slider } from "@/components/ui/slider"
 import { cn, isSafeHref } from "@/lib/utils"
 import { metaFor, newApp } from "@/lib/widget-meta"
 import { SOURCE_INFO, WEATHER_KEYS_EVENT, WEATHER_SOURCES, type KeyedSource } from "@/lib/weather"
+import { ConnectionForm, ServiceIcon, useConnections } from "@/components/dashboard/connections"
+import { CALENDAR_SERVICES, SERVICES, isServiceId, parseParams, parseReleaseSource, viewOf } from "@/lib/integrations/catalog"
 
 type Setter<B extends Block> = (fn: (b: B) => void) => void
 
@@ -159,6 +161,8 @@ function Body({ block, set }: { block: Block; set: Setter<Block> }) {
           />
         </div>
       )
+    case "service":
+      return <ServiceSettings block={block} set={set as Setter<BlockOf<"service">>} />
     case "music":
       return <MusicSettings block={block} set={set as Setter<BlockOf<"music">>} />
     case "checklist":
@@ -175,25 +179,227 @@ function Body({ block, set }: { block: Block; set: Setter<Block> }) {
         </div>
       )
     case "calendar":
-      return (
-        <Field label="Week starts on">
+      return <CalendarSettings block={block} set={set as Setter<BlockOf<"calendar">>} />
+    case "releases":
+      return <ReleasesSettings block={block} set={set as Setter<BlockOf<"releases">>} />
+    case "webhook":
+      return <WebhookSettings block={block} set={set as Setter<BlockOf<"webhook">>} />
+  }
+}
+
+// --- Webhook button ------------------------------------------------------------------------------
+
+function WebhookSettings({ block, set }: { block: BlockOf<"webhook">; set: Setter<BlockOf<"webhook">> }) {
+  const p = block.props
+  const [hasSecret, setHasSecret] = useState<boolean | null>(null)
+  const [secret, setSecret] = useState("")
+  const [busy, setBusy] = useState(false)
+  const [note, setNote] = useState<string | null>(null)
+  useEffect(() => {
+    let off = false
+    fetch(`/api/webhook?block=${encodeURIComponent(block.id)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((b) => !off && setHasSecret(b ? !!b.hasSecret : false))
+      .catch(() => {})
+    return () => {
+      off = true
+    }
+  }, [block.id])
+  const saveSecret = async (value: string | null) => {
+    setBusy(true)
+    setNote(null)
+    try {
+      const res = await fetch("/api/webhook", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ block: block.id, action: "secret", value }) })
+      const b = await res.json().catch(() => null)
+      if (res.ok) {
+        setHasSecret(!!b?.hasSecret)
+        setSecret("")
+      } else setNote(res.status === 404 ? "The block isn't saved yet: try again in a moment." : (b?.error ?? `HTTP ${res.status}`))
+    } finally {
+      setBusy(false)
+    }
+  }
+  const urlBad = p.url !== "" && !/^https?:\/\/\S+$/i.test(p.url)
+  return (
+    <div className="grid gap-3.5">
+      <Field label="Button text">{(id) => <Input id={id} maxLength={60} value={p.label} onChange={(e) => set((b) => void (b.props.label = e.target.value.slice(0, 60)))} />}</Field>
+      <Field label="Address" hint="The webhook's full address, e.g. from n8n, Home Assistant (/api/webhook/…), Node-RED or IFTTT. Visitors never see it." error={urlBad ? "Use an http:// or https:// address" : null}>
+        {(id) => <Input id={id} type="url" spellCheck={false} placeholder="https://n8n.example.com/webhook/…" value={p.url} onChange={(e) => set((b) => void (b.props.url = e.target.value.trim().slice(0, 2048)))} />}
+      </Field>
+      <Field label="Method">
+        {(id) => (
+          <Select value={p.method} onValueChange={(v) => set((b) => void (b.props.method = v as "POST" | "GET" | "PUT"))}>
+            <SelectTrigger id={id}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="POST">POST</SelectItem>
+              <SelectItem value="GET">GET</SelectItem>
+              <SelectItem value="PUT">PUT</SelectItem>
+            </SelectContent>
+          </Select>
+        )}
+      </Field>
+      {p.method !== "GET" && (
+        <>
+          <Field label="Body" hint="Sent as it is; leave empty for none.">
+            {(id) => <Textarea id={id} rows={3} spellCheck={false} className="font-mono text-xs" placeholder={'{"action": "lights_off"}'} value={p.body} onChange={(e) => set((b) => void (b.props.body = e.target.value.slice(0, 4000)))} />}
+          </Field>
+          <Field label="Body type">
+            {(id) => (
+              <Select value={p.contentType} onValueChange={(v) => set((b) => void (b.props.contentType = v as typeof p.contentType))}>
+                <SelectTrigger id={id}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="application/json">JSON</SelectItem>
+                  <SelectItem value="text/plain">Text</SelectItem>
+                  <SelectItem value="application/x-www-form-urlencoded">Form</SelectItem>
+                </SelectContent>
+              </Select>
+            )}
+          </Field>
+        </>
+      )}
+      <Field label="Secret header (optional)" hint="A header that carries a token, e.g. Authorization or X-Webhook-Secret. Its value is stored encrypted on the server and never shown again." error={p.headerName && !/^[A-Za-z0-9-]+$/.test(p.headerName) ? "Letters, digits and - only" : null}>
+        {(id) => <Input id={id} spellCheck={false} maxLength={60} placeholder="Authorization" value={p.headerName} onChange={(e) => set((b) => void (b.props.headerName = e.target.value.replace(/[^A-Za-z0-9-]/g, "").slice(0, 60)))} />}
+      </Field>
+      {p.headerName && (
+        <Field label="Header value" hint={hasSecret ? "A value is saved. Enter a new one to replace it." : "e.g. Bearer abc123"} error={note}>
           {(id) => (
-            <Select
-              value={block.props.weekStart}
-              onValueChange={(v) => set((b) => b.type === "calendar" && void (b.props.weekStart = v as "monday" | "sunday"))}
-            >
-              <SelectTrigger id={id}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="monday">Monday</SelectItem>
-                <SelectItem value="sunday">Sunday</SelectItem>
-              </SelectContent>
-            </Select>
+            <div className="flex gap-2">
+              <Input id={id} type="password" autoComplete="off" value={secret} placeholder={hasSecret ? "••••••••" : ""} onChange={(e) => setSecret(e.target.value)} />
+              <Button type="button" variant="outline" disabled={busy || !secret} onClick={() => saveSecret(secret)}>
+                Save
+              </Button>
+              {hasSecret && (
+                <Button type="button" variant="ghost" disabled={busy} onClick={() => saveSecret(null)}>
+                  Remove
+                </Button>
+              )}
+            </div>
           )}
         </Field>
-      )
-  }
+      )}
+      <ToggleRow label="Ask before sending" description="The first click turns the button into “Sure?”." checked={p.confirm} onCheckedChange={(v) => set((b) => void (b.props.confirm = v))} />
+      <p className="text-xs text-muted-foreground">Only you (signed in) can press the button. It waits 15 seconds for an answer and doesn&apos;t follow redirects.</p>
+    </div>
+  )
+}
+
+// --- Calendar ---------------------------------------------------------------------------------
+
+function CalendarSettings({ block, set }: { block: BlockOf<"calendar">; set: Setter<BlockOf<"calendar">> }) {
+  const p = block.props
+  const { list } = useConnections()
+  const usable = list?.filter((c) => CALENDAR_SERVICES.includes(c.service)) ?? []
+  const [text, setText] = useState(p.feeds.join("\n"))
+  // webcal:// is the same address over https.
+  const lines = text.split("\n").map((l) => l.trim().replace(/^webcal:\/\//i, "https://")).filter(Boolean)
+  const bad = lines.find((l) => !/^https?:\/\/\S+$/i.test(l))
+  return (
+    <div className="grid gap-3.5">
+      <Field label="Week starts on">
+        {(id) => (
+          <Select value={p.weekStart} onValueChange={(v) => set((b) => void (b.props.weekStart = v as "monday" | "sunday"))}>
+            <SelectTrigger id={id}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="monday">Monday</SelectItem>
+              <SelectItem value="sunday">Sunday</SelectItem>
+            </SelectContent>
+          </Select>
+        )}
+      </Field>
+      <fieldset className="grid gap-2">
+        <legend className="mb-1 text-sm font-medium">Releases</legend>
+        {list && !usable.length && <p className="text-xs text-muted-foreground">Add a Sonarr, Radarr, Lidarr or Readarr connection under Settings → Connections to see its releases here.</p>}
+        {usable.map((c) => (
+          <ToggleRow
+            key={c.id}
+            label={c.name}
+            description={SERVICES[c.service].name}
+            checked={p.connections.includes(c.id)}
+            onCheckedChange={(v) =>
+              set((b) => {
+                const rest = b.props.connections.filter((x) => x !== c.id)
+                b.props.connections = v ? [...rest, c.id].slice(0, 10) : rest
+              })
+            }
+          />
+        ))}
+      </fieldset>
+      <Field
+        label="Calendars (iCal)"
+        hint="One .ics address per line (webcal:// works too): Nextcloud, Google “secret address in iCal format”, Outlook “published calendar”, holidays…"
+        error={bad ? `“${bad.slice(0, 80)}” isn't an http(s) address` : lines.length > 10 ? "At most 10 calendars." : null}
+      >
+        {(id) => (
+          <Textarea
+            id={id}
+            rows={3}
+            spellCheck={false}
+            className="font-mono text-xs"
+            value={text}
+            placeholder="https://cloud.example.com/remote.php/dav/public-calendars/…?export"
+            onChange={(e) => {
+              setText(e.target.value)
+              const next = e.target.value.split("\n").map((l) => l.trim().replace(/^webcal:\/\//i, "https://")).filter(Boolean)
+              if (next.length <= 10 && next.every((l) => /^https?:\/\/\S+$/i.test(l) && l.length <= 2048)) set((b) => void (b.props.feeds = next))
+            }}
+          />
+        )}
+      </Field>
+      {(p.connections.length > 0 || p.feeds.length > 0) && (
+        <ToggleRow
+          label="Visitors can see the entries"
+          description="When off, only you (signed in) see releases and calendar entries; visitors see the bare month."
+          checked={p.allowVisitors}
+          onCheckedChange={(v) => set((b) => void (b.props.allowVisitors = v))}
+        />
+      )}
+    </div>
+  )
+}
+
+// --- Releases ---------------------------------------------------------------------------------
+
+function ReleasesSettings({ block, set }: { block: BlockOf<"releases">; set: Setter<BlockOf<"releases">> }) {
+  const p = block.props
+  const lines = p.sources.split("\n").map((l) => l.trim()).filter(Boolean)
+  const bad = lines.find((l) => !parseReleaseSource(l))
+  return (
+    <div className="grid gap-3.5">
+      <Field
+        label="Projects"
+        hint={
+          <>
+            One per line: a project&apos;s address (github.com/…, gitlab.com/…, codeberg.org/…, hub.docker.com/r/…) or short forms like <code>github:immich-app/immich</code> or <code>docker:linuxserver/sonarr</code>. At most 30.
+          </>
+        }
+        error={bad ? `“${bad.slice(0, 80)}” isn't a project address` : lines.length > 30 ? "Only the first 30 are shown." : null}
+      >
+        {(id) => (
+          <Textarea
+            id={id}
+            rows={6}
+            spellCheck={false}
+            className="font-mono text-xs"
+            value={p.sources}
+            placeholder={"github:Pragma-1/Specula\nhttps://github.com/immich-app/immich\ndocker:linuxserver/sonarr"}
+            onChange={(e) => set((b) => void (b.props.sources = e.target.value.slice(0, 4000)))}
+          />
+        )}
+      </Field>
+      <Field label="Mark as new for" hint="Days after a release. 0 turns the marker off.">
+        {(id) => (
+          <Input id={id} type="number" min={0} max={90} value={p.newDays} onChange={(e) => set((b) => void (b.props.newDays = Math.max(0, Math.min(90, Math.round(Number(e.target.value)) || 0))))} />
+        )}
+      </Field>
+      <ToggleRow label="Skip pre-releases" description="GitHub and Codeberg mark them; GitLab and Docker Hub don't." checked={p.skipPrereleases} onCheckedChange={(v) => set((b) => void (b.props.skipPrereleases = v))} />
+    </div>
+  )
 }
 
 // --- Apps -------------------------------------------------------------------
@@ -830,7 +1036,7 @@ function RssSettings({ block, set }: { block: BlockOf<"rss">; set: Setter<BlockO
             id={id}
             rows={4}
             value={text}
-            placeholder="https://github.com/homarr-labs/homarr/releases.atom"
+            placeholder="https://github.com/Pragma-1/Specula/releases.atom"
             onChange={(e) => {
               setText(e.target.value)
               const next = e.target.value.split("\n").map((l) => l.trim()).filter(Boolean)
@@ -1106,5 +1312,159 @@ function NavidromeAccount({ blockId }: { blockId: string }) {
         {!state.ok && !state.error && info?.configured && <span className="text-xs text-muted-foreground">Connected as {info.username || "API key"}</span>}
       </div>
     </form>
+  )
+}
+
+// --- Service ----------------------------------------------------------------------------------
+
+function ServiceSettings({ block, set }: { block: BlockOf<"service">; set: Setter<BlockOf<"service">> }) {
+  const p = block.props
+  const { list, error } = useConnections()
+  const [adding, setAdding] = useState(false)
+  const setSettingsOpen = useDashboard((s) => s.setSettingsOpen)
+  const close = useDashboard((s) => s.openBlockSettings)
+  const service = isServiceId(p.service) ? SERVICES[p.service] : null
+  const view = service ? (viewOf(service.id, p.view) ?? service.views[0]) : null
+  const current = list?.find((c) => c.id === p.connection)
+
+  const pick = (id: string, all = list) => {
+    const c = all?.find((x) => x.id === id)
+    if (!c) return
+    set((b) => {
+      const sameService = b.props.service === c.service
+      b.props.connection = c.id
+      b.props.service = c.service
+      if (!sameService || !viewOf(c.service, b.props.view)) b.props.view = SERVICES[c.service].views[0].id
+      if (!b.title.trim()) b.title = c.name
+    })
+  }
+
+  if (adding) {
+    return (
+      <div className="rounded-lg border p-3">
+        <ConnectionForm
+          initial={null}
+          onClose={() => setAdding(false)}
+          onSaved={async (id) => {
+            // The list reloads on its own; pick the new one as soon as it's there.
+            const res = await fetch("/api/connections", { cache: "no-store" }).then((r) => r.json()).catch(() => null)
+            pick(id, res?.connections)
+          }}
+        />
+      </div>
+    )
+  }
+
+  return (
+    <div className="grid gap-4">
+      <Field
+        label="Connection"
+        error={error ?? (p.connection && list && !current ? "This connection was removed. Pick another one." : null)}
+        hint={
+          <>
+            Connections are managed under{" "}
+            <button
+              type="button"
+              className="underline underline-offset-2 hover:text-foreground"
+              onClick={() => {
+                close(null)
+                setSettingsOpen(true, "connections")
+              }}
+            >
+              Settings → Connections
+            </button>
+            .
+          </>
+        }
+      >
+        {(id) => (
+          <div className="flex gap-2">
+            <Select value={current ? p.connection : undefined} onValueChange={(v) => pick(v)}>
+              <SelectTrigger id={id} className="min-w-0 flex-1">
+                <SelectValue placeholder={list ? (list.length ? "Pick a connection" : "No connections yet") : "Loading…"} />
+              </SelectTrigger>
+              <SelectContent>
+                {list?.map((c) => (
+                  <SelectItem key={c.id} value={c.id}>
+                    <span className="flex items-center gap-2">
+                      <ServiceIcon service={c.service} className="size-4 text-[10px]" />
+                      {c.name}
+                      <span className="text-muted-foreground">({SERVICES[c.service].name})</span>
+                    </span>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Button variant="outline" onClick={() => setAdding(true)}>
+              <Plus /> New
+            </Button>
+          </div>
+        )}
+      </Field>
+      {service && view && (
+        <>
+          <Field label="Show">
+            {(id) => (
+              <Select value={view.id} onValueChange={(v) => set((b) => void (b.props.view = v))}>
+                <SelectTrigger id={id}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {service.views.map((v) => (
+                    <SelectItem key={v.id} value={v.id}>
+                      {v.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+          </Field>
+          {view.params?.map((param) => {
+            const value = p.params?.[param.key] ?? ""
+            const check = parseParams({ ...view, params: [param] }, { [param.key]: value })
+            const set1 = (v: string) =>
+              set((b) => {
+                b.props.params = { ...(b.props.params ?? {}), [param.key]: v.slice(0, 4000) }
+              })
+            return (
+              <Field key={param.key} label={param.label} hint={param.hint} error={value.trim() && "error" in check ? check.error : null}>
+                {(id) =>
+                  param.list ? (
+                    <Textarea id={id} rows={5} spellCheck={false} className="font-mono text-xs" placeholder={param.placeholder} value={value} onChange={(e) => set1(e.target.value)} />
+                  ) : (
+                    <Input id={id} spellCheck={false} placeholder={param.placeholder} value={value} onChange={(e) => set1(e.target.value)} />
+                  )
+                }
+              </Field>
+            )
+          })}
+          {view.limit && (
+            <Field label={service.id === "immich" ? "Number of photos" : "Number of entries"}>
+              {(id) => (
+                <Input
+                  id={id}
+                  type="number"
+                  min={1}
+                  max={50}
+                  value={p.limit}
+                  onChange={(e) => set((b) => void (b.props.limit = Math.max(1, Math.min(50, Math.round(Number(e.target.value)) || 1))))}
+                />
+              )}
+            </Field>
+          )}
+          {view.adminOnly ? (
+            <p className="text-xs text-muted-foreground">Only you (signed in) see this view, never visitors.</p>
+          ) : (
+            <ToggleRow
+              label="Visitors can see this"
+              description="When off, only you (signed in) see this block's data. Buttons such as Pause or Approve are always for you only."
+              checked={p.allowVisitors}
+              onCheckedChange={(v) => set((b) => void (b.props.allowVisitors = v))}
+            />
+          )}
+          <p className="text-xs text-muted-foreground">Refreshes every {view.interval >= 60 ? `${view.interval / 60} min` : `${view.interval} s`}.</p>
+        </>
+      )}
+    </div>
   )
 }

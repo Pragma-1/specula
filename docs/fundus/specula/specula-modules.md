@@ -44,7 +44,12 @@ Filters your apps while you type and searches the web on Enter. Engines: DuckDuc
 
 In a small block the extras step back by themselves (greeting first, then world clocks, then the date). The time gets bigger with a taller block; making the block wider or narrower doesn't change it, unless it would no longer fit.
 
-**Calendar** — a month view; week starts Monday or Sunday.
+**Calendar** — a month view; week starts Monday or Sunday. It can also show what's coming:
+
+- **Releases** — tick Sonarr, Radarr, Lidarr or Readarr connections: episodes, movies (in cinemas, digital, physical), albums and books land on their day.
+- **Calendars (iCal)** — one `.ics` address per line (`webcal://` works too): a Nextcloud calendar's *export* link, Google's *secret address in iCal format*, Outlook's *published calendar*, a holiday calendar. Recurring events, moved and cancelled ones, and time zones (Outlook's Windows names too) are handled.
+
+Days with entries get small dots; click a day to see its entries below the month (today's are shown at first). By default only you see entries; **Visitors can see the entries** shows them to everyone, the bare month is always visible.
 
 ## Weather
 
@@ -90,8 +95,31 @@ Feeds are fetched by the server every 10 minutes.
 
 A full Navidrome/Subsonic player, or the Spotify, YouTube and Deezer players — its own chapter: [[specula-music|Music]].
 
+## Service
+
+Data and buttons from one of your services — downloads, Sonarr/Radarr, Seerr requests, Jellyfin/Plex streams, Pi-hole, UniFi, Home Assistant, Uptime Kuma, Immich, Proxmox, Docker and more. Pick a connection (or add one with **New**), what to show and how many entries; some views ask for more (which Home Assistant entities, which status page). Its own chapter: [[specula-connections|Connections]].
+
+## Releases
+
+The newest version of each project you list, newest first, with how long ago it came out; recent ones are marked **new** (7 days by default). One project per line, as its address or a short form:
+
+| Where | Address | Short form |
+| --- | --- | --- |
+| GitHub | `https://github.com/immich-app/immich` | `github:immich-app/immich` |
+| GitLab | `https://gitlab.com/group/project` | `gitlab:group/project` |
+| Codeberg | `https://codeberg.org/forgejo/forgejo` | `codeberg:forgejo/forgejo` |
+| Docker Hub | `https://hub.docker.com/r/linuxserver/sonarr` | `docker:linuxserver/sonarr`, `docker:nginx` |
+
+Pre-releases are skipped unless you turn that off; for Docker Hub the newest tag with a version number counts (not `latest`). Each project is asked once an hour, so GitHub's limit for requests without a login (60 per hour) is enough for 30 projects. Click an entry to open the release.
+
+## Webhook button
+
+One button that sends a fixed request: an n8n or Node-RED flow, a Home Assistant webhook (`/api/webhook/…`), IFTTT, anything with an address. Set the button text, the address, the method (POST, GET or PUT), an optional body (JSON, text or form) and, if the receiver wants a token, a **secret header** (e.g. `Authorization`): its value is stored encrypted on the server and never shown again. **Ask before sending** makes the first click a question.
+
+Only you (signed in) can press it; visitors see it greyed out and never see its address. It waits 15 seconds for an answer, doesn't follow redirects (the secret would travel along), and shows a short plain answer as the result.
+
 ## Embedded page
 
 Shows another web page inside the block, e.g. a Grafana dashboard or an Uptime Kuma status page. Many sites forbid being embedded (`X-Frame-Options`); the block then stays empty — that is the site's decision, not an error in Specula. The page runs sandboxed and can't navigate the dashboard.
 
-Next: [[specula-music|Music]].
+Next: [[specula-connections|Connections]].

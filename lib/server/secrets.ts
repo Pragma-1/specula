@@ -4,6 +4,7 @@ import path from "node:path"
 import { serverSecret } from "@/lib/server/auth"
 import { DATA_DIR } from "@/lib/server/store"
 import type { WeatherKeys } from "@/lib/weather"
+import type { ServiceId } from "@/lib/integrations/catalog"
 
 /**
  * Credentials for connected services: music logins per block, weather keys
@@ -26,7 +27,21 @@ export type MusicAccount = {
 /** Block ids are [A-Za-z0-9_-], so a name with a colon never belongs to a block. */
 const WEATHER = "weather:keys"
 
-type Store = Record<string, MusicAccount | WeatherKeys>
+/** A connection to a service (Settings → Connections), stored under "conn:<id>". */
+export type Connection = {
+  id: string
+  service: ServiceId
+  name: string
+  url: string
+  insecureTls: boolean
+  apiKey: string
+  username: string
+  password: string
+  /** Changes with every save, so cached sessions and data of the old settings are dropped. */
+  rev: number
+}
+
+type Store = Record<string, MusicAccount | WeatherKeys | Connection | string>
 
 const g = globalThis as unknown as { __speculaSecrets?: { data: Store | null; chain: Promise<unknown> } }
 const state = (g.__speculaSecrets ??= { data: null, chain: Promise.resolve() })
@@ -101,11 +116,54 @@ export function setWeatherKey<K extends keyof WeatherKeys>(source: K, value: Wea
   })
 }
 
+const CONN = "conn:"
+const HOOK = "hook:"
+
+/** The secret header value of a webhook block, encrypted like everything here. */
+export async function getHookSecret(blockId: string): Promise<string | null> {
+  const v = (await load())[HOOK + blockId]
+  return typeof v === "string" ? v : null
+}
+
+export function setHookSecret(blockId: string, value: string | null) {
+  return serial(async () => {
+    const next = { ...(await load()) }
+    if (value) next[HOOK + blockId] = value
+    else delete next[HOOK + blockId]
+    await persist(next)
+  })
+}
+
+export async function listConnections(): Promise<Connection[]> {
+  const data = await load()
+  return Object.entries(data)
+    .filter(([k]) => k.startsWith(CONN))
+    .map(([, v]) => v as Connection)
+    .sort((a, b) => a.name.localeCompare(b.name))
+}
+
+export async function getConnection(id: string): Promise<Connection | null> {
+  if (!/^[a-z0-9]{1,32}$/.test(id)) return null
+  return ((await load())[CONN + id] as Connection | undefined) ?? null
+}
+
+export function saveConnection(c: Connection) {
+  return serial(async () => persist({ ...(await load()), [CONN + c.id]: c }))
+}
+
+export function removeConnection(id: string) {
+  return serial(async () => {
+    const next = { ...(await load()) }
+    delete next[CONN + id]
+    await persist(next)
+  })
+}
+
 /** Drops credentials of blocks that no longer exist (shared entries, with a colon in the name, stay). */
 export function pruneSecrets(liveBlockIds: Set<string>) {
   return serial(async () => {
     const data = await load()
-    const kept = Object.fromEntries(Object.entries(data).filter(([id]) => id.includes(":") || liveBlockIds.has(id)))
+    const kept = Object.fromEntries(Object.entries(data).filter(([id]) => (id.startsWith(HOOK) ? liveBlockIds.has(id.slice(HOOK.length)) : id.includes(":") || liveBlockIds.has(id))))
     if (Object.keys(kept).length !== Object.keys(data).length) await persist(kept)
   })
 }

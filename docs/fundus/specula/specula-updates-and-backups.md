@@ -11,7 +11,7 @@ docker compose -f docker.yaml up -d
 
 In Arcane: **Pull** and **Redeploy** the project.
 
-`latest` follows every published change. To update only when you decide to, use a version tag instead, e.g. `astaldoo/specula:1.0` (that minor version, fixes only) or `astaldoo/specula:1.0.0` (exactly that one, never moves). `latest` and the minor tag are also rebuilt every Monday with the base image's security fixes. The tags are listed on [Docker Hub](https://hub.docker.com/r/astaldoo/specula/tags). Read the [changelog](https://github.com/Pragma-1/Specula/blob/main/CHANGELOG.md) before larger jumps.
+`latest` follows every published change. To update only when you decide to, use a version tag instead, e.g. `astaldoo/specula:2.0` (that minor version, fixes only) or `astaldoo/specula:2.0.0` (exactly that one, never moves). `latest` and the minor tag are also rebuilt every Monday with the base image's security fixes. The tags are listed on [Docker Hub](https://hub.docker.com/r/astaldoo/specula/tags). Read the [changelog](https://github.com/Pragma-1/Specula/blob/main/CHANGELOG.md) before larger jumps.
 
 Tabs that are open during an update load the new version by themselves at the next quiet moment — not while you edit, type, have a dialog open or play music. A tab that is in the middle of editing reloads straight back into edit mode.
 

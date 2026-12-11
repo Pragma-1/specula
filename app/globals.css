@@ -58,9 +58,11 @@
   --ring: var(--focus);
   --ok: #1c7c43;
   --down: #c42020;
+  --warn: #9a5b00;
   /* Status lights: saturated, so green, red and "still checking" are told apart at a glance. */
   --led-ok: #14a44d;
   --led-down: #e0261b;
+  --led-warn: #e8a317;
   --grid-line: color-mix(in oklab, var(--ink) 6%, transparent);
   color-scheme: light;
 }
@@ -86,8 +88,10 @@ html[data-theme="dark"] {
   --primary-foreground: var(--brand-d-fg);
   --ok: #6fd39b;
   --down: #f2827a;
+  --warn: #f0b54a;
   --led-ok: #35e07a;
   --led-down: #ff4338;
+  --led-warn: #ffb21f;
   --grid-line: color-mix(in oklab, var(--ink) 5%, transparent);
   color-scheme: dark;
 }
@@ -116,6 +120,7 @@ html[data-theme="dark"] {
   --color-ring: var(--ring);
   --color-ok: var(--ok);
   --color-down: var(--down);
+  --color-warn: var(--warn);
   --color-bar: var(--bar);
   --color-hover: var(--hover);
   --color-ink-2: var(--ink-2);

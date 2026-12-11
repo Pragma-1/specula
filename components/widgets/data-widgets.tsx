@@ -1,6 +1,12 @@
 "use client"
 
+import { useEffect, useState } from "react"
+import { Loader2, Zap } from "lucide-react"
+import { toast } from "sonner"
+import { AppIcon } from "@/components/widgets/app-tile"
+import { useDashboard } from "@/hooks/use-dashboard"
 import { usePolling } from "@/hooks/use-polling"
+import type { Release, ReleaseHost } from "@/lib/integrations/catalog"
 import type { BlockOf } from "@/lib/schema"
 import { cn, formatBytes, formatDuration, isSafeHref } from "@/lib/utils"
 
@@ -127,6 +133,109 @@ export function RssWidget({ block, editing }: { block: BlockOf<"rss">; editing: 
           </li>
         ))}
       </ul>
+    </div>
+  )
+}
+
+// --- Releases ----------------------------------------------------------------
+
+const HOST_ICON: Record<ReleaseHost, string> = { github: "github", gitlab: "gitlab", codeberg: "codeberg", docker: "docker" }
+
+export function ReleasesWidget({ block, editing }: { block: BlockOf<"releases">; editing: boolean }) {
+  const has = block.props.sources.trim() !== ""
+  const key = `${block.props.sources}:${block.props.skipPrereleases}`
+  const { data, error } = usePolling<{ releases: Release[] }>(has ? `/api/releases?block=${encodeURIComponent(block.id)}&k=${encodeURIComponent(key)}` : null, 15 * 60_000)
+
+  if (!has) return <p className="px-4 pb-4 text-sm text-muted-foreground">{editing ? "Add projects in this block's settings." : "No projects yet."}</p>
+  if (error && !data) return <p className="px-4 pb-4 text-sm text-muted-foreground">{error}</p>
+  if (!data) return <div className="mx-4 mb-4 h-24 animate-pulse rounded-lg bg-muted/60" aria-label="Loading" />
+  if (!data.releases.length) return <p className="px-4 pb-4 text-sm text-muted-foreground">None of the lines is a project address. Check the block's settings.</p>
+  const fresh = block.props.newDays * 86_400_000
+
+  return (
+    <ul className="flex h-full min-w-0 flex-col gap-0.5 overflow-y-auto px-2 pb-2">
+      {data.releases.map((r) => {
+        const isNew = !!r.date && fresh > 0 && Date.now() - Date.parse(r.date) < fresh
+        const name = r.source.replace(/^[a-z]+:/, "").replace(/^library\//, "")
+        const body = (
+          <>
+            <AppIcon app={{ icon: `sh:${HOST_ICON[r.host]}`, url: "", name: r.host }} className="mt-0.5 size-4 shrink-0 text-[10px]" />
+            <span className="min-w-0 flex-1">
+              <span className="flex items-baseline gap-2">
+                <span className="min-w-0 flex-1 truncate text-sm" title={name}>
+                  {name}
+                </span>
+                {r.version && (
+                  <span className={cn("shrink-0 truncate text-xs font-medium tabular-nums", isNew ? "text-primary" : "text-muted-foreground")} title={r.version}>
+                    {r.version}
+                  </span>
+                )}
+              </span>
+              <span className={cn("block truncate text-xs", r.error ? "text-down" : "text-muted-foreground")}>
+                {r.error ?? [isNew ? "New" : "", r.prerelease ? "Pre-release" : "", ago(r.date ?? null)].filter(Boolean).join(" · ")}
+              </span>
+            </span>
+          </>
+        )
+        return (
+          <li key={r.source}>
+            {r.url && isSafeHref(r.url) ? (
+              <a href={r.url} target="_blank" rel="noopener noreferrer" className="flex min-w-0 items-start gap-2.5 rounded-md px-2 py-1.5 transition-colors hover:bg-accent/70">
+                {body}
+              </a>
+            ) : (
+              <div className="flex min-w-0 items-start gap-2.5 px-2 py-1.5">{body}</div>
+            )}
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
+// --- Webhook button ----------------------------------------------------------
+
+export function WebhookWidget({ block, editing }: { block: BlockOf<"webhook">; editing: boolean }) {
+  const p = block.props
+  const authenticated = useDashboard((s) => s.auth.authenticated)
+  const [busy, setBusy] = useState(false)
+  const [armed, setArmed] = useState(false)
+  useEffect(() => {
+    if (!armed) return
+    const t = setTimeout(() => setArmed(false), 4000)
+    return () => clearTimeout(t)
+  }, [armed])
+  const ready = !!p.url
+  const run = async () => {
+    if (p.confirm && !armed) return setArmed(true)
+    setArmed(false)
+    setBusy(true)
+    try {
+      const res = await fetch("/api/webhook", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ block: block.id, action: "run" }) })
+      const body = (await res.json().catch(() => null)) as { message?: string; error?: string } | null
+      if (res.ok) toast(body?.message || "Done.")
+      else toast.error(`${p.label} didn't work`, { description: body?.error ?? `HTTP ${res.status}` })
+    } catch {
+      toast.error(`${p.label} didn't work`, { description: "Can't reach the Specula server." })
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <div className="flex h-full items-center justify-center p-2">
+      <button
+        type="button"
+        onClick={run}
+        disabled={busy || editing || !authenticated || !ready}
+        title={!authenticated ? "Sign in to use this button" : !ready ? "Set the address in this block's settings" : armed ? "Click again to send" : undefined}
+        className={cn(
+          "inline-flex size-full max-h-14 min-h-9 items-center justify-center gap-2 rounded-lg border px-3 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-55",
+          armed ? "border-down bg-down/10 text-down" : "border-border bg-hover/45 hover:bg-hover",
+        )}
+      >
+        {busy ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Zap className="size-4" aria-hidden />}
+        <span className="truncate">{armed ? "Sure?" : p.label || "Run"}</span>
+      </button>
     </div>
   )
 }

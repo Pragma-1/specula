@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 
 /**
  * Loads JSON from url now and every intervalMs. Skipped while the tab is hidden,
@@ -13,6 +13,14 @@ export function usePolling<T>(url: string | null, intervalMs: number, accept?: (
   const [error, setError] = useState<string | null>(null)
   const acceptRef = useRef(accept)
   acceptRef.current = accept
+  const loadRef = useRef<(() => Promise<void>) | null>(null)
+  /** Asks again right away (after an action changed what the server will answer). */
+  const reload = useCallback(() => void loadRef.current?.(), [])
+  /** Shows an answer obtained elsewhere (e.g. returned by an action). */
+  const replace = useCallback((next: T) => {
+    setData(next)
+    setError(null)
+  }, [])
   useEffect(() => {
     // Another address is other data: don't keep showing the old one meanwhile.
     setData(null)
@@ -46,15 +54,17 @@ export function usePolling<T>(url: string | null, intervalMs: number, accept?: (
     const onVisible = () => {
       if (!document.hidden && Date.now() - last >= intervalMs) void load()
     }
+    loadRef.current = load
     void load()
     const t = setInterval(load, intervalMs)
     document.addEventListener("visibilitychange", onVisible)
     return () => {
       cancelled = true
+      loadRef.current = null
       clearInterval(t)
       clearTimeout(retry)
       document.removeEventListener("visibilitychange", onVisible)
     }
   }, [url, intervalMs])
-  return { data, error }
+  return { data, error, reload, replace }
 }

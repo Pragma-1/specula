@@ -4,6 +4,7 @@ import { isSafeHref } from "@/lib/utils"
 import { DEFAULT_SHORTCUTS, ENGINE_IDS, type EngineId } from "@/lib/search"
 import { FONT_IDS, GRADIENT_IDS } from "@/lib/theme"
 import { WEATHER_SOURCES } from "@/lib/weather"
+import { SERVICE_IDS } from "@/lib/integrations/catalog"
 
 export const displaySchema = z.object({
   scale: z.enum(["auto", "fixed"]).default("auto"),
@@ -153,8 +154,66 @@ export const blockSchema = z.discriminatedUnion("type", [
   }),
   z.object({
     ...base,
+    type: z.literal("service"),
+    props: z.object({
+      /** A connection from Settings → Connections (its credentials stay on the server). */
+      connection: z.string().max(32).regex(/^[a-z0-9]*$/).default(""),
+      /** The connection's service, kept here so the block knows its views without asking the server. */
+      service: z.union([z.enum(SERVICE_IDS), z.literal("")]).default(""),
+      view: z.string().max(32).regex(/^[a-z0-9-]*$/).default(""),
+      limit: z.number().int().min(1).max(50).default(10),
+      /** Let people who aren't signed in see the data (never the buttons). */
+      allowVisitors: z.boolean().default(false),
+      /**
+       * The view's own settings (entities, status page…), as typed: lists one value per line.
+       * The server checks each value against the view's pattern before using it.
+       */
+      params: z
+        .record(z.string().regex(/^[a-z]{1,20}$/), z.string().max(4000))
+        .refine((r) => Object.keys(r).length <= 8, "Too many settings")
+        .default({}),
+    }),
+  }),
+  z.object({
+    ...base,
     type: z.literal("calendar"),
-    props: z.object({ weekStart: z.enum(["monday", "sunday"]).default("monday") }),
+    props: z.object({
+      weekStart: z.enum(["monday", "sunday"]).default("monday"),
+      /** Sonarr, Radarr, Lidarr or Readarr connections whose releases appear on the days. */
+      connections: z.array(z.string().max(32).regex(/^[a-z0-9]+$/)).max(10).default([]),
+      /** iCalendar (.ics) addresses. */
+      feeds: z.array(httpUrl).max(10).default([]),
+      /** Let people who aren't signed in see the entries (the month itself is always shown). */
+      allowVisitors: z.boolean().default(false),
+    }),
+  }),
+  z.object({
+    ...base,
+    type: z.literal("webhook"),
+    props: z.object({
+      /** What the button says. */
+      label: z.string().max(60).default("Run"),
+      url: httpUrl.default(""),
+      method: z.enum(["POST", "GET", "PUT"]).default("POST"),
+      body: z.string().max(4000).default(""),
+      contentType: z.enum(["application/json", "text/plain", "application/x-www-form-urlencoded"]).default("application/json"),
+      /** Name of a header that carries a secret (stored encrypted, apart from this config). */
+      headerName: z.string().max(60).regex(/^$|^[A-Za-z0-9-]+$/).default(""),
+      /** Ask for a second click. */
+      confirm: z.boolean().default(false),
+    }),
+  }),
+  z.object({
+    ...base,
+    type: z.literal("releases"),
+    props: z.object({
+      /** One source per line: github:owner/repo, gitlab:group/project, codeberg:owner/repo, docker:namespace/image (or their web addresses). */
+      sources: z.string().max(4000).default(""),
+      /** Releases younger than this many days are marked as new. */
+      newDays: z.number().int().min(0).max(90).default(7),
+      /** Leave out pre-releases (GitHub, GitLab, Codeberg). */
+      skipPrereleases: z.boolean().default(true),
+    }),
   }),
 ])
 export type Block = z.infer<typeof blockSchema>

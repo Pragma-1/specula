@@ -156,16 +156,31 @@ export async function POST(req: NextRequest, { params }: Ctx) {
   if (action === "account") {
     if (!(await canEdit(req))) return fail(401, "Sign in to edit")
     if (!(await musicBlock(blockId))) return fail(404, "Music block not found")
-    const prev = await getMusicAccount(blockId!)
+    const stored = await getMusicAccount(blockId!)
+    const url = String(body.url ?? "").trim().slice(0, 2048)
+    if (!/^https?:\/\//i.test(url)) return fail(400, "Server address must start with http:// or https://")
+    // Stored secrets are reused only for the same host: otherwise changing the address would send
+    // the saved password to wherever the new address points, without anyone typing it in.
+    const origin = (u: string) => {
+      try {
+        return new URL(u).origin
+      } catch {
+        return null
+      }
+    }
+    const prev = stored && origin(stored.url) === origin(url) ? stored : null
+    const typedPassword = typeof body.password === "string" && body.password ? body.password.slice(0, 500) : ""
+    const typedKey = typeof body.apiKey === "string" && body.apiKey ? body.apiKey.slice(0, 500) : ""
+    if (stored && !prev && !typedPassword && !typedKey && (stored.password || stored.apiKey))
+      return fail(400, "The address now points to another server: enter the password or API key again.")
     const next: MusicAccount = {
-      url: String(body.url ?? "").trim().slice(0, 2048),
+      url,
       username: String(body.username ?? "").trim().slice(0, 200),
       // Empty fields keep what's stored, so the password never has to travel back to the browser.
-      password: typeof body.password === "string" && body.password ? body.password.slice(0, 500) : prev?.password ?? "",
-      apiKey: typeof body.apiKey === "string" && body.apiKey ? body.apiKey.slice(0, 500) : body.clearApiKey ? "" : prev?.apiKey ?? "",
+      password: typedPassword || prev?.password || "",
+      apiKey: typedKey || (body.clearApiKey ? "" : prev?.apiKey ?? ""),
       insecureTls: body.insecureTls !== false,
     }
-    if (!/^https?:\/\//i.test(next.url)) return fail(400, "Server address must start with http:// or https://")
     if (!next.apiKey && (!next.username || !next.password)) return fail(400, "Enter a username and password, or an API key")
     try {
       const server = await ping(next)

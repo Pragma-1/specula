@@ -8,4 +8,4 @@ The user documentation as a Fundus chapter: `specula/` holds the pages, `_media/
 cd docs/fundus && zip -r ../../specula-docs.zip specula _media
 ```
 
-The preview lists one chapter (_Specula_) with nine pages and nine images. Pages are linked with `[[slug|text]]`, so they keep working wherever the chapter sits in the wiki.
+The preview lists one chapter (_Specula_) with ten pages and eleven images. Pages are linked with `[[slug|text]]`, so they keep working wherever the chapter sits in the wiki.

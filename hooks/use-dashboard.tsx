@@ -29,6 +29,8 @@ export type DashboardState = {
   authDialog: null | "login" | "setup"
   editingBlockId: string | null
   settingsOpen: boolean
+  /** The settings tab to show when the dialog opens. */
+  settingsTab: string
   /** Screen size class the board is laid out for right now (picks layout and module zoom). */
   breakpoint: BreakpointKey
   quickLaunch: boolean
@@ -44,7 +46,7 @@ type Actions = {
   setAuth: (auth: AuthInfo) => void
   setAuthDialog: (d: DashboardState["authDialog"]) => void
   openBlockSettings: (id: string | null) => void
-  setSettingsOpen: (open: boolean) => void
+  setSettingsOpen: (open: boolean, tab?: string) => void
   setBreakpoint: (bp: BreakpointKey) => void
   setQuickLaunch: (open: boolean, seed?: string) => void
   setKiosk: (on: boolean) => void
@@ -68,6 +70,7 @@ function createDashboardStore(init: Init) {
     authDialog: null,
     editingBlockId: null,
     settingsOpen: false,
+    settingsTab: "look",
     breakpoint: "lg",
     quickLaunch: false,
     kiosk: false,
@@ -95,7 +98,7 @@ function createDashboardStore(init: Init) {
     setAuth: (auth) => set(auth.authenticated ? { auth } : { auth, editing: false }),
     setAuthDialog: (authDialog) => set({ authDialog }),
     openBlockSettings: (editingBlockId) => set({ editingBlockId }),
-    setSettingsOpen: (settingsOpen) => set({ settingsOpen }),
+    setSettingsOpen: (settingsOpen, tab) => set(settingsOpen ? { settingsOpen, settingsTab: tab ?? "look" } : { settingsOpen }),
     setQuickLaunch: (quickLaunch, seed = "") => set({ quickLaunch, quickLaunchSeed: seed }),
     setKiosk: (kiosk) => set(kiosk ? { kiosk, editing: false } : { kiosk }),
     setBreakpoint: (breakpoint) => {

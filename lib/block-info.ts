@@ -17,8 +17,11 @@ export const BLOCK_INFO: Record<BlockType, BlockInfo> = {
   notes: { label: "Notes", size: { w: 12, h: 24 }, min: { w: 8, h: 12 } },
   checklist: { label: "Checklist", size: { w: 12, h: 30 }, min: { w: 8, h: 12 } },
   music: { label: "Music", size: { w: 16, h: 54 }, min: { w: 12, h: 18 } },
-  calendar: { label: "Calendar", size: { w: 12, h: 36 }, min: { w: 8, h: 30 } },
+  calendar: { label: "Calendar", size: { w: 12, h: 48 }, min: { w: 8, h: 30 } },
   iframe: { label: "Embedded page", size: { w: 24, h: 48 }, min: { w: 8, h: 18 } },
+  service: { label: "Service", size: { w: 16, h: 36 }, min: { w: 8, h: 18 } },
+  releases: { label: "Releases", size: { w: 16, h: 36 }, min: { w: 8, h: 18 } },
+  webhook: { label: "Webhook button", size: { w: 8, h: 10 }, min: { w: 4, h: 6 } },
 }
 
 export const infoFor = (type: BlockType): BlockInfo => BLOCK_INFO[type]

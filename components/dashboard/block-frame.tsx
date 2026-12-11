@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic"
 import { AppWidget, AppsWidget } from "@/components/widgets/app-widgets"
-import { IframeWidget, RssWidget, SystemWidget } from "@/components/widgets/data-widgets"
+import { IframeWidget, ReleasesWidget, RssWidget, SystemWidget, WebhookWidget } from "@/components/widgets/data-widgets"
 import { ChecklistWidget } from "@/components/widgets/checklist-widget"
 import { SearchWidget } from "@/components/widgets/search-widget"
 import { CalendarWidget, ClockWidget } from "@/components/widgets/time-widgets"
@@ -17,6 +17,7 @@ import { loadPart } from "@/lib/stale-build"
 // Loaded only where needed: the player and the Markdown renderer only on boards
 // that have them, the edit toolbar only in edit mode.
 const MusicWidget = dynamic(loadPart(() => import("@/components/widgets/music-widget").then((m) => m.MusicWidget)))
+const ServiceWidget = dynamic(loadPart(() => import("@/components/widgets/service-widget").then((m) => m.ServiceWidget)))
 const NotesWidget = dynamic(loadPart(() => import("@/components/widgets/notes-widget").then((m) => m.NotesWidget)))
 const BlockToolbar = dynamic(loadPart(() => import("@/components/dashboard/block-toolbar").then((m) => m.BlockToolbar), { resumeEdit: true }), {
   ssr: false,
@@ -48,6 +49,12 @@ function WidgetBody({ block, editing }: { block: Block; editing: boolean }) {
       return <IframeWidget block={block} editing={editing} />
     case "music":
       return <MusicWidget block={block} editing={editing} />
+    case "service":
+      return <ServiceWidget block={block} editing={editing} />
+    case "releases":
+      return <ReleasesWidget block={block} editing={editing} />
+    case "webhook":
+      return <WebhookWidget block={block} editing={editing} />
   }
 }
 

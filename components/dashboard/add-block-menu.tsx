@@ -9,7 +9,7 @@ import { ADD_MENU } from "@/lib/widget-meta"
 const GROUPS = [
   ["app", "apps", "bookmarks"],
   ["search", "clock", "calendar", "weather", "system", "rss", "notes", "checklist", "iframe"],
-  ["music"],
+  ["service", "webhook", "releases", "music"],
 ]
 
 export function AddBlockMenu({ children }: { children: ReactNode }) {
@@ -23,7 +23,7 @@ export function AddBlockMenu({ children }: { children: ReactNode }) {
     const block = entry.meta.create()
     updateBoard(board.id, (b) => addBlock(b, block))
     // Blocks that need input before they show anything open their settings straight away.
-    if (["app", "apps", "bookmarks", "rss", "iframe", "music"].includes(key)) openSettings(block.id)
+    if (["app", "apps", "bookmarks", "rss", "iframe", "music", "service", "releases", "webhook"].includes(key)) openSettings(block.id)
     requestAnimationFrame(() =>
       document.querySelector(`[data-block-id="${block.id}"]`)?.scrollIntoView({ behavior: "smooth", block: "center" }),
     )

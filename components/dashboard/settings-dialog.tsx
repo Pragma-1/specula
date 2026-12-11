@@ -14,6 +14,7 @@ import { Field, ToggleRow } from "@/components/dashboard/fields"
 import { postAuth } from "@/components/dashboard/auth-dialog"
 import { SearchSettings } from "@/components/dashboard/search-settings"
 import { LookSettings } from "@/components/dashboard/look-settings"
+import { ConnectionsTab } from "@/components/dashboard/connections"
 import { getDashboard, useDashboard } from "@/hooks/use-dashboard"
 import { fromOlderBackup } from "@/lib/import-backup"
 import { configSchema, type Settings } from "@/lib/schema"
@@ -25,6 +26,11 @@ export function SettingsDialog() {
   const setOpen = useDashboard((s) => s.setSettingsOpen)
   const settings = useDashboard((s) => s.config.settings)
   const mutate = useDashboard((s) => s.mutate)
+  const initialTab = useDashboard((s) => s.settingsTab)
+  const [tab, setTab] = useState(initialTab)
+  useEffect(() => {
+    if (open) setTab(initialTab)
+  }, [open, initialTab])
   const set = (fn: (s: Settings) => void) => mutate((cfg) => fn(cfg.settings))
 
   return (
@@ -34,10 +40,11 @@ export function SettingsDialog() {
           <DialogTitle>Dashboard settings</DialogTitle>
           <DialogDescription>Changes apply right away and are saved for everyone.</DialogDescription>
         </DialogHeader>
-        <Tabs defaultValue="look">
+        <Tabs value={tab} onValueChange={setTab}>
           <TabsList>
             <TabsTrigger value="look">Look</TabsTrigger>
             <TabsTrigger value="general">General</TabsTrigger>
+            <TabsTrigger value="connections">Connections</TabsTrigger>
             <TabsTrigger value="account">Password</TabsTrigger>
             <TabsTrigger value="backup">Backup</TabsTrigger>
           </TabsList>
@@ -72,6 +79,10 @@ export function SettingsDialog() {
               <SearchSettings settings={settings} set={set} />
             </div>
             <KioskHelp />
+          </TabsContent>
+
+          <TabsContent value="connections">
+            <ConnectionsTab />
           </TabsContent>
 
           <TabsContent value="account">

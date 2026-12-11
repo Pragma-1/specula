@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Field } from "@/components/dashboard/fields"
-import { useDashboard } from "@/hooks/use-dashboard"
+import { getDashboard, useDashboard } from "@/hooks/use-dashboard"
 
 export async function postAuth(body: Record<string, string>) {
   const res = await fetch("/api/auth", {
@@ -122,9 +122,17 @@ export function AuthDialog() {
           </DialogHeader>
           <PasswordForm
             mode={mode}
-            onDone={() => {
+            onDone={async () => {
               setAuth({ configured: true, authenticated: true, disabled: false })
               setAuthDialog(null)
+              // Visitors get the dashboard without private addresses: fetch the full one before editing.
+              try {
+                const res = await fetch("/api/config", { cache: "no-store" })
+                if (res.ok) {
+                  const body = await res.json()
+                  getDashboard().applyRemote(body.config, body.rev)
+                }
+              } catch {}
               requestEdit(true)
             }}
           />

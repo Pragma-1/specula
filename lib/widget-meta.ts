@@ -9,9 +9,12 @@ import {
   LayoutGrid,
   ListChecks,
   Music,
+  Plug,
   Rss,
   Search,
   StickyNote,
+  Tag,
+  Webhook,
   type LucideIcon,
 } from "lucide-react"
 import { blockSchema, type Block, type BlockType } from "@/lib/schema"
@@ -164,13 +167,43 @@ export const ADD_MENU: Array<{ key: string; type: BlockType; meta: WidgetMeta }>
     },
   },
   {
+    key: "service",
+    type: "service",
+    meta: {
+      ...BLOCK_INFO.service,
+      description: "Downloads, media, DNS, Proxmox and more, from a connection",
+      icon: Plug,
+      create: () => make("service", ""),
+    },
+  },
+  {
     key: "calendar",
     type: "calendar",
     meta: {
       ...BLOCK_INFO.calendar,
-      description: "This month at a glance",
+      description: "The month, with releases and your calendars",
       icon: CalendarDays,
       create: () => make("calendar", "", {}, false),
+    },
+  },
+  {
+    key: "webhook",
+    type: "webhook",
+    meta: {
+      ...BLOCK_INFO.webhook,
+      description: "A button that calls n8n, Home Assistant, Node-RED or any web address",
+      icon: Webhook,
+      create: () => make("webhook", "", { label: "Run" }, false),
+    },
+  },
+  {
+    key: "releases",
+    type: "releases",
+    meta: {
+      ...BLOCK_INFO.releases,
+      description: "Newest versions of projects on GitHub, GitLab, Codeberg and Docker Hub",
+      icon: Tag,
+      create: () => make("releases", "Releases"),
     },
   },
   {

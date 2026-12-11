@@ -8,6 +8,7 @@ import { lastStatus, publicStatus, type StatusResult } from "@/lib/server/status
 import { collectApps } from "@/lib/schema"
 import { LOCALE_COOKIE, parseLocaleCookie } from "@/lib/locale-context"
 import { buildId } from "@/lib/server/build"
+import { forVisitors } from "@/lib/server/redact"
 
 export const dynamic = "force-dynamic"
 
@@ -28,5 +29,5 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ b
     const r = app.statusCheck ? lastStatus(app) : undefined
     if (r) status[app.id] = auth.authenticated ? r : publicStatus(r)
   }
-  return <Dashboard config={config} rev={rev} auth={auth} boardId={params.board} locale={locale} build={buildId()} status={status} />
+  return <Dashboard config={auth.authenticated ? config : forVisitors(config)} rev={rev} auth={auth} boardId={params.board} locale={locale} build={buildId()} status={status} />
 }

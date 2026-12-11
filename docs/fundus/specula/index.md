@@ -20,6 +20,7 @@ title: "Specula"
 ## What it can do
 
 - **Blocks** for apps and app groups with online dots, search, clock with world times, calendar, weather, server resources, RSS, notes, a checklist, music (Navidrome, Spotify, YouTube, Deezer) and embedded pages.
+- **Connected services:** downloads (qBittorrent, Transmission, Deluge, SABnzbd, NZBGet), Sonarr, Radarr, Lidarr, Readarr, Prowlarr, Seerr, Jellyfin, Emby, Plex, Pi-hole, AdGuard Home, Proxmox, TrueNAS, Docker and Traefik, with buttons for pausing, approving and more.
 - **Edit in place:** move, resize from any corner, duplicate, remove (with undo), copy or move blocks and apps to other boards. The board grows in every direction; desktop, tablet and phone each keep their own layout.
 - **Quick launch** with `Ctrl+K`: every app on every board, typed addresses, search shortcuts such as `!yt` and web search.
 - **Fits any screen:** scales up automatically on big displays, each block can zoom its content, and a wall-screen mode hides everything but the board.
@@ -31,12 +32,13 @@ title: "Specula"
 1. [[specula-installation|Installation]] — `docker.yaml`, `.env`, first sign-in, reverse proxy
 2. [[specula-layout|Editing the board]] — edit mode, boards, grid, layouts per screen size
 3. [[specula-modules|Blocks]] — every block and its options
-4. [[specula-music|Music]] — Navidrome player and embeds
-5. [[specula-search|Search and quick launch]] — search shortcuts, ways to open apps
-6. [[specula-security|Sign-in and security]] — password, private mode, what visitors see
-7. [[specula-themes|Look, size and wall screens]] — presets, scaling, module zoom, kiosk
-8. [[specula-troubleshooting|Troubleshooting]] — when something doesn't work
-9. [[specula-updates-and-backups|Updates, backups and moving]] — updating, restoring, importing
+4. [[specula-connections|Connections]] — your services in blocks: downloads, *arr, media servers, DNS, Proxmox, TrueNAS, Docker
+5. [[specula-music|Music]] — Navidrome player and embeds
+6. [[specula-search|Search and quick launch]] — search shortcuts, ways to open apps
+7. [[specula-security|Sign-in and security]] — password, private mode, what visitors see
+8. [[specula-themes|Look, size and wall screens]] — presets, scaling, module zoom, kiosk
+9. [[specula-troubleshooting|Troubleshooting]] — when something doesn't work
+10. [[specula-updates-and-backups|Updates, backups and moving]] — updating, restoring, importing
 
 ::: tip Shortest way in
 Install it (chapter 1), click **Edit**, then **Add block → App group**. Everything else can be discovered from there — double-click any block in edit mode for its settings.
