@@ -127,7 +127,15 @@ export type ParamDef = {
   optional?: boolean
   /** Most values in a list. */
   max?: number
+  /** The service can list the possible values: the settings show a picker (a list only). */
+  pick?: boolean
 }
+
+/** One possible value of a parameter, as the picker shows it. */
+export type PickOption = { value: string; label: string; group: string; detail?: string }
+
+/** The most options a picker gets from the server; the search runs in the browser. */
+export const PICK_MAX = 10_000
 
 export type ViewDef = {
   id: string
@@ -417,10 +425,11 @@ export const SERVICES: Record<ServiceId, ServiceDef> = {
             key: "entities",
             label: "Entities",
             list: true,
-            max: 40,
+            max: 50,
+            pick: true,
             pattern: "[a-z_]{1,40}\\.[a-z0-9_]{1,120}",
             placeholder: "light.kitchen\nswitch.server_fan\nsensor.outdoor_temperature\nautomation.good_night\nscene.movie",
-            hint: "One entity ID per line (Developer tools → States). Lights, switches, fans, covers, locks and input booleans get a switch; automations, scripts, scenes and buttons a run button; sensors just show their state.",
+            hint: "Each entity gets the buttons that fit it: on/off for lights, switches and fans, run for automations, scripts and scenes, open/close for covers, lock/unlock for locks, a temperature for thermostats, play and volume for media players. Sensors just show their state.",
           },
         ],
       },

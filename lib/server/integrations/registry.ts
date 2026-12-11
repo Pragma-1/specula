@@ -1,4 +1,4 @@
-import { SERVICES, viewOf, type ParamValues, type ServiceData, type ServiceId } from "@/lib/integrations/catalog"
+import { PICK_MAX, SERVICES, viewOf, type ParamValues, type PickOption, type ServiceData, type ServiceId } from "@/lib/integrations/catalog"
 import type { Connection } from "@/lib/server/secrets"
 import { ARR_ADAPTERS } from "@/lib/server/integrations/arr"
 import { DOWNLOAD_ADAPTERS } from "@/lib/server/integrations/downloads"
@@ -61,6 +61,26 @@ export async function viewData(c: Connection, view: string, limit: number, param
   cache.set(key, { at: now, ttl: 0, pending })
   if (cache.size > 2000) for (const [k, v] of cache) if (!v.pending && Date.now() - v.at > 600_000) cache.delete(k)
   return pending
+}
+
+/**
+ * The possible values of a view parameter marked `pick` (for the settings' picker), bounded and
+ * checked against the parameter's own pattern, so the picker never offers what the block refuses.
+ */
+export async function pickOptions(c: Connection, key: string): Promise<PickOption[]> {
+  const def = SERVICES[c.service].views.flatMap((v) => v.params ?? []).find((p) => p.key === key && p.pick && p.list)
+  const fn = ADAPTERS[c.service]?.options?.[key]
+  if (!def || !fn) throw new ServiceError(`${SERVICES[c.service].name} can't list “${key.slice(0, 40)}”.`, 404)
+  const re = new RegExp(`^(?:${def.pattern})$`)
+  const seen = new Set<string>()
+  const out: PickOption[] = []
+  for (const o of await fn(c)) {
+    if (out.length >= PICK_MAX) break
+    if (!re.test(o.value) || seen.has(o.value)) continue
+    seen.add(o.value)
+    out.push({ value: o.value, label: o.label.slice(0, 120) || o.value, group: o.group.slice(0, 40), detail: o.detail?.slice(0, 40) })
+  }
+  return out
 }
 
 /** After an action or a change of the connection: the next look fetches anew. */

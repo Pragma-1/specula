@@ -24,6 +24,7 @@ import { cn, isSafeHref } from "@/lib/utils"
 import { metaFor, newApp } from "@/lib/widget-meta"
 import { SOURCE_INFO, WEATHER_KEYS_EVENT, WEATHER_SOURCES, type KeyedSource } from "@/lib/weather"
 import { ConnectionForm, ServiceIcon, useConnections } from "@/components/dashboard/connections"
+import { PickList } from "@/components/dashboard/pick-list"
 import { CALENDAR_SERVICES, SERVICES, isServiceId, parseParams, parseReleaseSource, viewOf } from "@/lib/integrations/catalog"
 
 type Setter<B extends Block> = (fn: (b: B) => void) => void
@@ -1424,12 +1425,22 @@ function ServiceSettings({ block, set }: { block: BlockOf<"service">; set: Sette
             const check = parseParams({ ...view, params: [param] }, { [param.key]: value })
             const set1 = (v: string) =>
               set((b) => {
-                b.props.params = { ...(b.props.params ?? {}), [param.key]: v.slice(0, 4000) }
+                b.props.params = { ...(b.props.params ?? {}), [param.key]: v.slice(0, 8200) }
               })
             return (
               <Field key={param.key} label={param.label} hint={param.hint} error={value.trim() && "error" in check ? check.error : null}>
                 {(id) =>
-                  param.list ? (
+                  param.list && param.pick && current ? (
+                    <PickList
+                      id={id}
+                      connection={current.id}
+                      paramKey={param.key}
+                      value={value}
+                      max={param.max ?? 20}
+                      placeholder={param.placeholder}
+                      onChange={set1}
+                    />
+                  ) : param.list ? (
                     <Textarea id={id} rows={5} spellCheck={false} className="font-mono text-xs" placeholder={param.placeholder} value={value} onChange={(e) => set1(e.target.value)} />
                   ) : (
                     <Input id={id} spellCheck={false} placeholder={param.placeholder} value={value} onChange={(e) => set1(e.target.value)} />

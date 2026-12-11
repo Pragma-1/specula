@@ -256,7 +256,7 @@ Some views need to know what to show; the block's settings ask for it below **Sh
 
 | Service | Setting | Example |
 | --- | --- | --- |
-| Home Assistant | **Entities**, one per line (at most 40) | `light.kitchen`, `switch.server_fan`, `sensor.outdoor_temperature`, `automation.good_night`, `scene.movie` |
+| Home Assistant | **Entities** (at most 50), ticked in a list | `light.kitchen`, `climate.living_room`, `automation.good_night` |
 | Uptime Kuma | **Status page slug** | `homelab` for `/status/homelab` |
 | UniFi Network | **Site** (optional) | `Default`; empty = the first site |
 | Immich | **Album ID** (optional) | the ID at the end of the album's address; empty = your newest photos |
@@ -265,6 +265,12 @@ Some views need to know what to show; the block's settings ask for it below **Sh
 | Kubernetes (Pods) | **Namespace** (optional) | `apps`; empty = all |
 | Portainer | **Environment ID** (optional) | `1` |
 | Arcane | **Environment** (optional) | `0` = the local Docker |
+
+### Picking Home Assistant entities
+
+The settings list every entity Home Assistant has, with its name, ID and current state. Search by name or ID (every word must match), narrow it to one type (Lights, Thermostats, Sensors…) and tick what the block should show; **Picked** shows the block's list in its order, including entities Home Assistant no longer knows. The buttons come with each entity on their own: on/off for lights, switches and fans, run for automations, scripts and scenes, open/close, lock/unlock, a temperature for thermostats, play and volume for media players, a value or an option for numbers and selects; sensors just show their state.
+
+**Edit as text** shows the same list as entity IDs, one per line, to paste many at once. Only you (signed in) get the list; it holds the entities' names and states, never their attributes.
 
 The field names a line that doesn't fit as you type. Specula checks every value again on the server before it uses it, and a button can only act on an entity that is in the block's own list.
 

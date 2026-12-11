@@ -1,4 +1,4 @@
-import type { ParamValues, ServiceData } from "@/lib/integrations/catalog"
+import type { ParamValues, PickOption, ServiceData } from "@/lib/integrations/catalog"
 import type { Connection } from "@/lib/server/secrets"
 import { ServiceError } from "@/lib/server/integrations/http"
 
@@ -30,6 +30,8 @@ export type Adapter = {
   test: (c: Connection) => Promise<string>
   views: Record<string, (c: Connection, o: ViewOptions) => Promise<ServiceData>>
   actions?: Record<string, ActionDef>
+  /** The possible values of a parameter with `pick` (Home Assistant's entities), by its key. */
+  options?: Record<string, (c: Connection) => Promise<PickOption[]>>
   /** Called when a connection is changed or removed (end sessions on the service). */
   forget?: (c: Connection) => Promise<void> | void
 }

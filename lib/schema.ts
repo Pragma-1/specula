@@ -169,7 +169,7 @@ export const blockSchema = z.discriminatedUnion("type", [
        * The server checks each value against the view's pattern before using it.
        */
       params: z
-        .record(z.string().regex(/^[a-z]{1,20}$/), z.string().max(4000))
+        .record(z.string().regex(/^[a-z]{1,20}$/), z.string().max(8200))
         .refine((r) => Object.keys(r).length <= 8, "Too many settings")
         .default({}),
     }),

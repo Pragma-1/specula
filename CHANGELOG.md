@@ -2,6 +2,16 @@
 
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Added
+
+- Home Assistant entities are picked from a list in the block settings instead of typed: search by name or ID, filter by type, tick. **Edit as text** keeps the one-per-line list for pasting.
+
+### Changed
+
+- A Home Assistant block can show 50 entities (was 40).
+
 ## [2.0.0] — 2026-12-11
 
 Connections to 92 self-hosted services: their data in Service blocks and buttons to control them. Updating from 1.0 needs nothing; boards, settings and backups carry over.

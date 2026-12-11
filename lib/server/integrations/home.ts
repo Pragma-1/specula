@@ -1,4 +1,4 @@
-import type { ActionRef, Item, Meter, Picture, ServiceData, Tone } from "@/lib/integrations/catalog"
+import { PICK_MAX, type ActionRef, type Item, type Meter, type PickOption, type Picture, type ServiceData, type Tone } from "@/lib/integrations/catalog"
 import type { Connection } from "@/lib/server/secrets"
 import { formatBytes, formatDuration } from "@/lib/utils"
 import { ServiceError, arr, basicAuth, expectOk, getJson, iso, num, obj, pct, request, str } from "@/lib/server/integrations/http"
@@ -139,12 +139,29 @@ function haNumber(id: string, domains: string[], send: (c: Connection, entity: s
   }
 }
 
+/** Every entity, for the picker: ID, name, type and state only (attributes can hold camera tokens and the like). */
+async function haEntities(c: Connection): Promise<PickOption[]> {
+  // Big installs answer with many megabytes of attributes.
+  const r = await request(c, "/api/states", { headers: ha(c), maxBytes: 32 * 1024 * 1024 })
+  const out: PickOption[] = []
+  for (const raw of arr(expectOk(r, "Home Assistant").json())) {
+    const e = obj(raw)
+    const id = str(e.entity_id, 161)
+    if (!ENTITY.test(id)) continue
+    const a = obj(e.attributes)
+    out.push({ value: id, label: str(a.friendly_name, 120) || id, group: id.split(".")[0], detail: str(e.state, 40) || undefined })
+    if (out.length >= PICK_MAX) break
+  }
+  return out.sort((x, y) => x.group.localeCompare(y.group) || x.label.localeCompare(y.label) || x.value.localeCompare(y.value))
+}
+
 const homeassistant: Adapter = {
   async test(c) {
     const cfg = obj(await getJson(c, "/api/config", { headers: ha(c) }, "Home Assistant"))
     if (!str(cfg.version)) throw new ServiceError("That doesn't look like Home Assistant.")
     return `Home Assistant ${str(cfg.version, 40)}${str(cfg.location_name) ? ` (${str(cfg.location_name, 60)})` : ""}`
   },
+  options: { entities: haEntities },
   views: {
     async entities(c, o): Promise<ServiceData> {
       const ids = paramList(o, "entities").filter((id) => ENTITY.test(id))
